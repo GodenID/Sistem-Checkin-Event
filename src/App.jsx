@@ -269,7 +269,11 @@ function loadUsers() {
 }
 
 function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(sanitizeUsers(users)));
+  const clean = sanitizeUsers(users);
+  localStorage.setItem(USERS_KEY, JSON.stringify(clean));
+  if (getApiToken()) {
+    api.put('/api/users', { users: clean }).catch(() => {});
+  }
 }
 
 function loadSession() {
@@ -1917,18 +1921,37 @@ function AdminApp() {
     setPwForm({ current: '', next: '', confirm: '' });
   }
 
-  function submitPw(e) {
+  async function submitPw(e) {
     e.preventDefault();
     if (!pwModal) return;
     const target = users.find((u) => u.username === pwModal.username);
     if (!target) { setNotice('Akun tidak ditemukan.'); closePwModal(); return; }
-    if (pwModal.self && !verifyPassword(pwForm.current, target)) {
-      setNotice('Password saat ini salah.');
-      return;
-    }
     const nextPass = String(pwForm.next || '');
     if (nextPass.length < 6) { setNotice('Password baru minimal 6 karakter.'); return; }
     if (nextPass !== pwForm.confirm) { setNotice('Konfirmasi password baru tidak cocok.'); return; }
+
+    // self change: prefer server
+    if (pwModal.self) {
+      try {
+        await api.post('/api/change-password', { current: String(pwForm.current || ''), next: nextPass });
+        // also update local copy
+        const salt = generateSalt();
+        const passwordHash = hashPassword(nextPass, salt);
+        saveUsersState(users.map((u) => (u.username === target.username ? { ...u, salt, passwordHash } : u)));
+        addLog('Ganti password', `Password akun ${target.username} diubah.`);
+        setNotice(`Password akun ${target.username} berhasil diubah.`);
+        closePwModal();
+        return;
+      } catch (err) {
+        if (err?.status === 401) { setNotice('Password saat ini salah.'); return; }
+        // fallback local below
+      }
+      if (!verifyPassword(pwForm.current, target)) {
+        setNotice('Password saat ini salah.');
+        return;
+      }
+    }
+
     const salt = generateSalt();
     const passwordHash = hashPassword(nextPass, salt);
     saveUsersState(users.map((u) => (u.username === target.username ? { ...u, salt, passwordHash } : u)));
