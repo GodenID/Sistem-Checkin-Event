@@ -44,6 +44,11 @@ const DEFAULT_ADMIN = {
 
 const DEFAULT_USERS = [DEFAULT_ADMIN];
 
+// Hapus cache data lokal lama (sumber data sekarang dari server)
+for (const k of [STORAGE_KEY, FAMILIES_KEY, LOG_KEY, USERS_KEY, EVENT_KEY]) {
+  try { localStorage.removeItem(k); } catch {}
+}
+
 function sanitizeEvent(parsed) {
   const src = parsed && typeof parsed === 'object' ? parsed : {};
   const out = {};
@@ -68,7 +73,6 @@ function saveEvent(settings) {
   const clean = sanitizeEvent(settings);
   localStorage.setItem(EVENT_KEY, JSON.stringify(clean));
   window.dispatchEvent(new CustomEvent('hadir:event'));
-  // best-effort sync to server
   api.put('/api/event', clean).catch(() => {});
   return clean;
 }
@@ -250,18 +254,10 @@ function sanitizeUsers(list) {
 function loadUsers() {
   try {
     const raw = localStorage.getItem(USERS_KEY);
-    if (!raw) {
-      localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
-      return DEFAULT_USERS;
-    }
+    if (!raw) return DEFAULT_USERS;
     const parsed = JSON.parse(raw);
     const clean = sanitizeUsers(parsed);
-    if (clean.length === 0) {
-      localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
-      return DEFAULT_USERS;
-    }
-    // Simpan kembali agar hash password (migrasi) tersimpan.
-    localStorage.setItem(USERS_KEY, JSON.stringify(clean));
+    if (clean.length === 0) return DEFAULT_USERS;
     return clean;
   } catch {
     return DEFAULT_USERS;
