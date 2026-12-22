@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+*.log
+_tmp_patch*.cjs
+_p*.cjs
+_d.cjs

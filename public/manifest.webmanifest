@@ -1,0 +1,20 @@
+{
+  "name": "Hadir — Absensi Family Gathering",
+  "short_name": "Hadir",
+  "description": "Sistem absensi kehadiran peserta acara dengan QR keluarga.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#c92a2a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
