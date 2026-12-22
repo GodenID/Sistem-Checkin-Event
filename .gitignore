@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+data
+*.db
+*.db-wal
+*.db-shm
 
 # Editor directories and files
 .vscode/*

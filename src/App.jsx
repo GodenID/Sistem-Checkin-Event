@@ -3,6 +3,7 @@ import QRCode from 'react-qr-code';
 import './App.css';
 import { DEFAULT_FAMILIES, findByNik, getStats, normalizeNik } from './data/participants';
 import { generateSalt, hashPassword, signQrData, verifyPassword, verifyQrData } from './lib/security';
+import { api, getApiToken, setApiToken, subscribeEvents } from './lib/api';
 
 const STORAGE_KEY = 'hadir_attendance_family_v1';
 const FAMILIES_KEY = 'hadir_families_v1';
@@ -67,7 +68,42 @@ function saveEvent(settings) {
   const clean = sanitizeEvent(settings);
   localStorage.setItem(EVENT_KEY, JSON.stringify(clean));
   window.dispatchEvent(new CustomEvent('hadir:event'));
+  // best-effort sync to server
+  api.put('/api/event', clean).catch(() => {});
   return clean;
+}
+
+async function syncPublicState() {
+  try {
+    const data = await api.get('/api/public/bootstrap');
+    if (data?.families) {
+      localStorage.setItem(FAMILIES_KEY, JSON.stringify(sanitizeFamilies(data.families)));
+    }
+    if (data?.attendance && typeof data.attendance === 'object') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data.attendance));
+    }
+    if (data?.event) {
+      localStorage.setItem(EVENT_KEY, JSON.stringify(sanitizeEvent(data.event)));
+    }
+    window.dispatchEvent(new Event('hadir:sync'));
+  } catch {
+    // offline/local fallback
+  }
+}
+
+async function syncAdminState() {
+  try {
+    const data = await api.get('/api/admin/bootstrap');
+    if (data?.families) localStorage.setItem(FAMILIES_KEY, JSON.stringify(sanitizeFamilies(data.families)));
+    if (data?.attendance && typeof data.attendance === 'object') localStorage.setItem(STORAGE_KEY, JSON.stringify(data.attendance));
+    if (data?.event) localStorage.setItem(EVENT_KEY, JSON.stringify(sanitizeEvent(data.event)));
+    if (Array.isArray(data?.logs)) localStorage.setItem(LOG_KEY, JSON.stringify(data.logs));
+    if (Array.isArray(data?.users)) localStorage.setItem(USERS_KEY, JSON.stringify(data.users));
+    window.dispatchEvent(new Event('hadir:sync'));
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 function useEventSettings() {
@@ -116,6 +152,9 @@ function loadAttendance() {
 
 function saveAttendance(map) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  if (getApiToken()) {
+    api.put('/api/attendance', { attendance: map }).catch(() => {});
+  }
 }
 
 function normalizeQrToken(value) {
@@ -163,7 +202,9 @@ function loadFamilies() {
 }
 
 function saveFamilies(list) {
-  localStorage.setItem(FAMILIES_KEY, JSON.stringify(sanitizeFamilies(list)));
+  const clean = sanitizeFamilies(list);
+  localStorage.setItem(FAMILIES_KEY, JSON.stringify(clean));
+  api.put('/api/families', { families: clean }).catch(() => {});
 }
 
 function loadLogs() {
@@ -249,6 +290,9 @@ function saveSession(session) {
 
 function clearSession() {
   sessionStorage.removeItem(SESSION_KEY);
+  const token = getApiToken();
+  setApiToken('');
+  if (token) api.post('/api/logout', {}).catch(() => {});
 }
 
 function formatNik(value) {
@@ -413,6 +457,17 @@ function ParticipantApp() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [view, setView] = useState('home'); // home | qr
   const [qrZoomOpen, setQrZoomOpen] = useState(false);
+
+  useEffect(() => { syncPublicState(); }, []);
+
+  useEffect(() => {
+    const off = subscribeEvents((msg) => {
+      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event') syncPublicState();
+    });
+    const onSync = () => { setFamilies(loadFamilies()); setAttendance(loadAttendance()); };
+    window.addEventListener('hadir:sync', onSync);
+    return () => { off(); window.removeEventListener('hadir:sync', onSync); };
+  }, []);
 
   useEffect(() => {
     saveAttendance(attendance);
@@ -872,6 +927,7 @@ function ScanApp() {
   const [result, setResult] = useState(null); // {type:'success'|'already'|'invalid'|'used', family?, message}
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [gate, setGate] = useState(() => localStorage.getItem('hadir_scan_gate') || '');
   const lastScanRef = useRef({ raw: '', at: 0 });
 
   useEffect(() => {
@@ -881,6 +937,16 @@ function ScanApp() {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    syncPublicState();
+    const off = subscribeEvents((msg) => {
+      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event') syncPublicState();
+    });
+    const onSync = () => { setFamilies(loadFamilies()); setAttendance(loadAttendance()); };
+    window.addEventListener('hadir:sync', onSync);
+    return () => { off(); window.removeEventListener('hadir:sync', onSync); };
   }, []);
 
   useEffect(() => {
@@ -917,9 +983,26 @@ function ScanApp() {
     };
   }, [cameraOn]);
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
     const uname = loginUsername.trim().toLowerCase();
+    try {
+      const res = await api.post('/api/login', { username: uname, password });
+      if (!res?.session || !['admin', 'petugas'].includes(res.session.role)) {
+        setLoginError('Username/password salah atau role tidak punya akses scan.');
+        return;
+      }
+      setApiToken(res.token || '');
+      saveSession(res.session);
+      setSession(res.session);
+      setLoginError('');
+      setPassword('');
+      setLoginUsername('');
+      syncPublicState();
+      return;
+    } catch {
+      // fallback local
+    }
     const found = users.find((u) => u.username === uname && (u.role === 'admin' || u.role === 'petugas'));
     if (!found || !verifyPassword(password, found)) { setLoginError('Username/password salah atau role tidak punya akses scan.'); return; }
     const next = { username: found.username, role: found.role, name: found.name };
@@ -936,31 +1019,50 @@ function ScanApp() {
     setCameraOn(false);
   }
 
-  function markFamilyPresent(family, source) {
-    const current = loadAttendance();
-    if (current[family.nik]) {
-      setResult({ type: 'already', family, message: 'QR ini sudah pernah digunakan.' });
-      playErrorSound();
+  async function markFamilyPresent(family, source) {
+    const gate = String(localStorage.getItem('hadir_scan_gate') || '').trim();
+    try {
+      const res = await api.post('/api/checkin', { nik: family.nik, source, gate });
+      const record = res.record || { time: new Date().toISOString(), by: session?.username || 'petugas', source, count: family.totalKeluarga, gate };
+      const next = { ...loadAttendance(), [family.nik]: record };
+      saveAttendance(next);
+      setAttendance(next);
+      const payload = res.payload || { nik: family.nik, namaKaryawan: family.namaKaryawan, totalKeluarga: family.totalKeluarga, count: record.count, time: record.time, gate };
+      localStorage.setItem('hadir_last_checkin', JSON.stringify(payload));
+      window.dispatchEvent(new CustomEvent('hadir:checkin', { detail: payload }));
+      setResult({ type: 'success', family, count: record.count || family.totalKeluarga, message: 'Check-in berhasil dicatat.' });
+      playSuccessSound();
       return;
+    } catch (err) {
+      if (err?.status === 409) {
+        const current = loadAttendance();
+        if (!current[family.nik]) {
+          const rec = err?.data?.record || { time: new Date().toISOString(), by: session?.username || 'petugas', source, count: family.totalKeluarga };
+          const next = { ...current, [family.nik]: rec };
+          saveAttendance(next);
+          setAttendance(next);
+        }
+        setResult({ type: 'already', family, message: 'QR ini sudah pernah digunakan.' });
+        playErrorSound();
+        return;
+      }
+      // fallback local (offline)
+      const current = loadAttendance();
+      if (current[family.nik]) {
+        setResult({ type: 'already', family, message: 'QR ini sudah pernah digunakan.' });
+        playErrorSound();
+        return;
+      }
+      const record = { time: new Date().toISOString(), by: session?.username || 'petugas', source, count: family.totalKeluarga, gate };
+      const next = { ...current, [family.nik]: record };
+      saveAttendance(next);
+      setAttendance(next);
+      const payload = { nik: family.nik, namaKaryawan: family.namaKaryawan, totalKeluarga: family.totalKeluarga, count: record.count, time: record.time, gate };
+      localStorage.setItem('hadir_last_checkin', JSON.stringify(payload));
+      window.dispatchEvent(new CustomEvent('hadir:checkin', { detail: payload }));
+      setResult({ type: 'success', family, count: family.totalKeluarga, message: 'Check-in berhasil dicatat (offline lokal).' });
+      playSuccessSound();
     }
-    const record = { time: new Date().toISOString(), by: session?.username || 'petugas', source, count: family.totalKeluarga };
-    const next = { ...current, [family.nik]: record };
-    saveAttendance(next);
-    setAttendance(next);
-
-    // log
-    const logs = loadLogs();
-    const actor = session ? `${session.name} (${ROLE_LABELS[session.role] || session.role})` : 'Petugas';
-    logs.unshift({ time: new Date().toISOString(), action: 'Scan check-in', detail: `${family.namaKaryawan} (${family.nik}) check-in via ${source}.`, actor });
-    saveLogs(logs);
-
-    // broadcast for display page (same-tab via custom event, cross-tab via storage)
-    const payload = { nik: family.nik, namaKaryawan: family.namaKaryawan, totalKeluarga: family.totalKeluarga, count: record.count, time: record.time };
-    localStorage.setItem('hadir_last_checkin', JSON.stringify(payload));
-    window.dispatchEvent(new CustomEvent('hadir:checkin', { detail: payload }));
-
-    setResult({ type: 'success', family, count: family.totalKeluarga, message: 'Check-in berhasil dicatat.' });
-    playSuccessSound();
   }
 
   function adjustActualCount(delta) {
@@ -1084,6 +1186,18 @@ function ScanApp() {
                       {cameraOn ? 'Matikan Kamera' : 'Nyalakan Kamera'}
                     </button>
                   </div>
+                  <div className="field" style={{marginTop:12}}>
+                    <span className="field-label">Gate petugas</span>
+                    <select className="input" value={gate} onChange={(e) => { setGate(e.target.value); localStorage.setItem('hadir_scan_gate', e.target.value); }}>
+                      <option value="">Pilih gate (opsional)</option>
+                      <option value="1">Gate 1</option>
+                      <option value="2">Gate 2</option>
+                      <option value="3">Gate 3</option>
+                      <option value="4">Gate 4</option>
+                      <option value="5">Gate 5</option>
+                      <option value="6">Gate 6</option>
+                    </select>
+                  </div>
                   {cameraError ? <p className="field-error" style={{marginTop:12}}>{cameraError}</p> : null}
                   <div className="qr-reader-wrap" style={{display: cameraOn ? 'block' : 'none'}}>
                     <div id="qr-reader" className="qr-reader" />
@@ -1188,6 +1302,13 @@ function DisplayApp() {
     { title: 'Check-in cepat dan mudah', sub: 'Setelah QR dipindai, nama keluarga akan muncul di layar ini.' },
   ];
 
+  const gateFilter = useMemo(() => {
+    const p = new URLSearchParams(window.location.search);
+    const raw = (p.get('gates') || p.get('gate') || '').trim();
+    if (!raw) return null;
+    return new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
+  }, []);
+
   function enableSound() {
     playSuccessSound();
     setSoundReady(true);
@@ -1256,8 +1377,16 @@ function DisplayApp() {
   }
 
   useEffect(() => {
+    syncPublicState();
+  }, []);
+
+  useEffect(() => {
     function handle(payload) {
       if (!payload || !payload.nik) return;
+      if (gateFilter && gateFilter.size > 0) {
+        const g = String(payload.gate || '').trim();
+        if (!gateFilter.has(g)) return;
+      }
       enqueue(payload);
     }
     const onStorage = (e) => {
@@ -1274,13 +1403,25 @@ function DisplayApp() {
       }
     };
     const onCustom = (e) => handle(e.detail);
+    const onSync = () => {
+      setAttendance(loadAttendance());
+      setFamilies(loadFamilies());
+      setLastSync(new Date());
+    };
+    const offSse = subscribeEvents((msg) => {
+      if (msg.type === 'checkin') handle(msg.payload);
+      if (msg.type === 'state' || msg.type === 'event') syncPublicState();
+    });
     window.addEventListener('storage', onStorage);
     window.addEventListener('hadir:checkin', onCustom);
+    window.addEventListener('hadir:sync', onSync);
     return () => {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('hadir:checkin', onCustom);
+      window.removeEventListener('hadir:sync', onSync);
+      offSse();
     };
-  }, [current]);
+  }, [current, gateFilter]);
 
   // Queue processor
   useEffect(() => {
@@ -1485,6 +1626,21 @@ function AdminApp() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  useEffect(() => {
+    if (session) { syncAdminState().then(() => { setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers()); }); }
+    else { syncPublicState(); }
+    const off = subscribeEvents((msg) => {
+      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event') {
+        (session ? syncAdminState() : syncPublicState()).then(() => {
+          setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs());
+        });
+      }
+    });
+    const onSync = () => { setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers()); };
+    window.addEventListener('hadir:sync', onSync);
+    return () => { off(); window.removeEventListener('hadir:sync', onSync); };
+  }, [session?.username]);
+
   const stats = useMemo(() => getStats(families, attendance), [families, attendance]);
   const currentUser = useMemo(
     () => users.find((u) => u.username === session?.username) || null,
@@ -1567,10 +1723,25 @@ function AdminApp() {
   const canOperate = role === 'admin' || role === 'petugas';
   const canManageUsers = role === 'admin';
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
     const uname = loginUsername.trim().toLowerCase();
     const pass = password;
+    try {
+      const res = await api.post('/api/login', { username: uname, password: pass });
+      if (res?.session) {
+        setApiToken(res.token || '');
+        saveSession(res.session);
+        setSession(res.session);
+        setError('');
+        setPassword('');
+        setLoginUsername('');
+        await syncAdminState();
+        return;
+      }
+    } catch {
+      // fallback local
+    }
     const found = users.find((u) => u.username === uname);
     if (!found || !verifyPassword(pass, found)) {
       setError('Username atau password salah.');
@@ -1594,7 +1765,8 @@ function AdminApp() {
     setError('');
   }
 
-  function refreshData() {
+  async function refreshData() {
+    await syncAdminState();
     setAttendance(loadAttendance());
     setFamilies(loadFamilies());
     setLogs(loadLogs());
