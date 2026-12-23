@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'react-qr-code';
 import './App.css';
 import { DEFAULT_FAMILIES, findByNik, getStats, normalizeNik } from './data/participants';
@@ -709,7 +709,7 @@ function ParticipantApp() {
                           {event.contactName}
                           {event.contactPhone ? (
                             <>
-                              {event.contactName ? ' · ' : ''}
+                              {event.contactName ? ' Â· ' : ''}
                               <a href={`https://wa.me/${event.contactPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">{event.contactPhone}</a>
                             </>
                           ) : null}
@@ -820,14 +820,14 @@ function ParticipantApp() {
 
                 <div className="qr-identity">
                   <p className="qr-identity-name">Keluarga Bapak/Ibu {session.namaKaryawan}</p>
-                  <p className="qr-identity-meta">NIK {session.nik} · {session.totalKeluarga} anggota keluarga</p>
+                  <p className="qr-identity-meta">NIK {session.nik} Â· {session.totalKeluarga} anggota keluarga</p>
                   {session.registrationId ? (
                     <p className="qr-identity-meta">Registration ID: <span className="detail-val-mono">{session.registrationId}</span></p>
                   ) : null}
                 </div>
 
                 <div className={`qr-instruction ${isPresent ? 'qr-instruction-used' : ''}`}>
-                  <span className="qr-instruction-num" aria-hidden="true">{isPresent ? '✓' : '!'}</span>
+                  <span className="qr-instruction-num" aria-hidden="true">{isPresent ? 'âœ“' : '!'}</span>
                   <p>
                     {isPresent
                       ? <>QR ini sudah dipakai untuk check-in dan <strong>tidak dapat digunakan lagi</strong>. Kehadiran keluarga <strong>{session.namaKaryawan}</strong> ({session.totalKeluarga} orang) sudah tercatat.</>
@@ -855,8 +855,8 @@ function ParticipantApp() {
                       <div>
                         <p className="qr-modal-title">QR {event.name}</p>
                         <p className="qr-modal-sub">
-                        {session.namaKaryawan} · {session.totalKeluarga} orang
-                        {session.registrationId ? ` · Reg. ID: ${session.registrationId}` : ''}
+                        {session.namaKaryawan} Â· {session.totalKeluarga} orang
+                        {session.registrationId ? ` Â· Reg. ID: ${session.registrationId}` : ''}
                       </p>
                       </div>
                       <button type="button" className="qr-modal-close" onClick={() => setQrZoomOpen(false)} aria-label="Tutup">
@@ -1020,7 +1020,7 @@ function ScanApp() {
   }
 
   async function markFamilyPresent(family, source) {
-    const gate = String(localStorage.getItem('hadir_scan_gate') || '').trim();
+    const gate = String(session?.gate || localStorage.getItem('hadir_scan_gate') || '').trim();
     try {
       const res = await api.post('/api/checkin', { nik: family.nik, source, gate });
       const record = res.record || { time: new Date().toISOString(), by: session?.username || 'petugas', source, count: family.totalKeluarga, gate };
@@ -1030,7 +1030,7 @@ function ScanApp() {
       const payload = res.payload || { nik: family.nik, namaKaryawan: family.namaKaryawan, totalKeluarga: family.totalKeluarga, count: record.count, time: record.time, gate };
       localStorage.setItem('hadir_last_checkin', JSON.stringify(payload));
       window.dispatchEvent(new CustomEvent('hadir:checkin', { detail: payload }));
-      setResult({ type: 'success', family, count: record.count || family.totalKeluarga, message: 'Check-in berhasil dicatat.' });
+      setResult({ type: 'success', family, count: record.count || family.totalKeluarga, gate: payload.gate || gate, byName: payload.byName || session?.name || '', message: 'Check-in berhasil dicatat.' });
       playSuccessSound();
       return;
     } catch (err) {
@@ -1060,7 +1060,7 @@ function ScanApp() {
       const payload = { nik: family.nik, namaKaryawan: family.namaKaryawan, totalKeluarga: family.totalKeluarga, count: record.count, time: record.time, gate };
       localStorage.setItem('hadir_last_checkin', JSON.stringify(payload));
       window.dispatchEvent(new CustomEvent('hadir:checkin', { detail: payload }));
-      setResult({ type: 'success', family, count: family.totalKeluarga, message: 'Check-in berhasil dicatat (offline lokal).' });
+      setResult({ type: 'success', family, count: family.totalKeluarga, gate, byName: session?.name || '', message: 'Check-in berhasil dicatat (offline lokal).' });
       playSuccessSound();
     }
   }
@@ -1137,7 +1137,7 @@ function ScanApp() {
           </div>
           {session ? (
             <div className="admin-userbar">
-              <span className="admin-userpill">{session.name} · {ROLE_LABELS[session.role]}</span>
+              <span className="admin-userpill">{session.name} Â· {ROLE_LABELS[session.role]}</span>
               <button type="button" className="btn-ghost-admin" onClick={logout}>Keluar</button>
             </div>
           ) : null}
@@ -1188,15 +1188,20 @@ function ScanApp() {
                   </div>
                   <div className="field" style={{marginTop:12}}>
                     <span className="field-label">Gate petugas</span>
-                    <select className="input" value={gate} onChange={(e) => { setGate(e.target.value); localStorage.setItem('hadir_scan_gate', e.target.value); }}>
-                      <option value="">Pilih gate (opsional)</option>
-                      <option value="1">Gate 1</option>
-                      <option value="2">Gate 2</option>
-                      <option value="3">Gate 3</option>
-                      <option value="4">Gate 4</option>
-                      <option value="5">Gate 5</option>
-                      <option value="6">Gate 6</option>
-                    </select>
+                    {session?.gate ? (
+                      <input className="input" value={`Gate ${session.gate}`} readOnly disabled />
+                    ) : (
+                      <select className="input" value={gate} onChange={(e) => { setGate(e.target.value); localStorage.setItem('hadir_scan_gate', e.target.value); }}>
+                        <option value="">Pilih gate</option>
+                        <option value="1">Gate 1</option>
+                        <option value="2">Gate 2</option>
+                        <option value="3">Gate 3</option>
+                        <option value="4">Gate 4</option>
+                        <option value="5">Gate 5</option>
+                        <option value="6">Gate 6</option>
+                      </select>
+                    )}
+                    {session?.gate ? <p className="field-help">Gate ditetapkan oleh admin dan tidak bisa diubah.</p> : <p className="field-help">Pilih gate sesuai tugas Anda.</p>}
                   </div>
                   {cameraError ? <p className="field-error" style={{marginTop:12}}>{cameraError}</p> : null}
                   <div className="qr-reader-wrap" style={{display: cameraOn ? 'block' : 'none'}}>
@@ -1235,13 +1240,15 @@ function ScanApp() {
                         <div className="scan-result-meta">
                           <p>NIK: <span className="td-mono">{result.family.nik}</span></p>
                           <p>Total anggota: <strong>{result.family.totalKeluarga}</strong> orang</p>
+                          <p>Gate: <strong>{result.gate ? `Gate ${result.gate}` : '-'}</strong></p>
+                          <p>Petugas scan: <strong>{result.byName || session?.name || '-'}</strong></p>
                         </div>
                       ) : null}
                       {result.type === 'success' && result.family ? (
                         <div className="scan-count-row">
                           <span>Jumlah hadir aktual</span>
                           <div className="scan-stepper">
-                            <button type="button" onClick={() => adjustActualCount(-1)} disabled={resultCount <= 1} aria-label="Kurangi jumlah hadir">−</button>
+                            <button type="button" onClick={() => adjustActualCount(-1)} disabled={resultCount <= 1} aria-label="Kurangi jumlah hadir">âˆ’</button>
                             <strong>{resultCount}</strong>
                             <button type="button" onClick={() => adjustActualCount(1)} disabled={resultCount >= result.family.totalKeluarga} aria-label="Tambah jumlah hadir">+</button>
                           </div>
@@ -1485,7 +1492,7 @@ function DisplayApp() {
             <span className="display-clock-time">{timeStr} <span className="display-clock-wib">WIB</span></span>
             <div className="display-clock-meta">
               <span className="display-clock-date">{dateStr} WIB</span>
-              <span className="display-meta-sep" aria-hidden="true">•</span>
+              <span className="display-meta-sep" aria-hidden="true">â€¢</span>
               <span className="display-clock-date">Keluarga hadir: <strong className="display-inline-stat">{stats.hadirKeluarga}</strong></span>
             </div>
           </div>
@@ -1501,7 +1508,7 @@ function DisplayApp() {
                 <span className="display-title-soft">Keluarga Bapak/Ibu</span>
                 <span className="display-title-name">{current.namaKaryawan}</span>
               </h1>
-              <p className="display-sub">Check-in berhasil • {Math.min(Number(current.count) || current.totalKeluarga, current.totalKeluarga)} orang</p>
+              <p className="display-sub">Check-in berhasil â€¢ {Math.min(Number(current.count) || current.totalKeluarga, current.totalKeluarga)} orang</p>
             </div>
           ) : (
             <div className="display-idle">
@@ -1527,7 +1534,7 @@ function DisplayApp() {
             <div className="display-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
               <span style={{ width: `${progressPct}%` }} />
             </div>
-            <p className="display-progress-note">{progressPct}% keluarga sudah hadir · {stats.hadirOrang.toLocaleString('id-ID')} orang</p>
+            <p className="display-progress-note">{progressPct}% keluarga sudah hadir Â· {stats.hadirOrang.toLocaleString('id-ID')} orang</p>
           </div>
           <div className="display-recent">
             <p className="display-recent-label">Baru saja check-in</p>
@@ -1541,7 +1548,7 @@ function DisplayApp() {
                     <div className="display-recent-body">
                       <p className="display-recent-name">{r.namaKaryawan}</p>
                       <p className="display-recent-meta">
-                        {Math.min(Number(r.count) || r.totalKeluarga, r.totalKeluarga)} orang · {formatJakartaTime(new Date(r.time), false)} WIB
+                        {Math.min(Number(r.count) || r.totalKeluarga, r.totalKeluarga)} orang Â· {formatJakartaTime(new Date(r.time), false)} WIB
                       </p>
                     </div>
                   </li>
@@ -1554,13 +1561,13 @@ function DisplayApp() {
 
       {!isFullscreen && (
         <footer className="display-footer">
-          <span>© 2026 Prasasti Group</span>
+          <span>Â© 2026 Prasasti Group</span>
           <span className="display-footer-dot" aria-hidden="true" />
           <span>{event.name}</span>
           <span className="display-footer-dot" aria-hidden="true" />
           <span className={`display-sync ${isOnline ? 'is-online' : 'is-offline'}`}>
             <span className="display-sync-dot" aria-hidden="true" />
-            {isOnline ? 'Online' : 'Offline'} · sinkron {syncStr} WIB
+            {isOnline ? 'Online' : 'Offline'} Â· sinkron {syncStr} WIB
           </span>
           <div className="display-footer-actions">
             {!soundReady ? (
@@ -1605,7 +1612,7 @@ function AdminApp() {
   const [sortDir, setSortDir] = useState('asc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [userForm, setUserForm] = useState({ username: '', password: '', name: '', role: 'petugas' });
+  const [userForm, setUserForm] = useState({ username: '', password: '', name: '', role: 'petugas', gate: '' });
   const [showQrSheet, setShowQrSheet] = useState(false);
   const [shareNik, setShareNik] = useState('');
   const [importPreview, setImportPreview] = useState(null);
@@ -2154,14 +2161,16 @@ function AdminApp() {
     const password = String(userForm.password || '');
     const name = userForm.name.trim() || username;
     const role = ['admin', 'petugas', 'viewer'].includes(userForm.role) ? userForm.role : 'viewer';
+    const gate = role === 'petugas' ? String(userForm.gate || '').trim() : '';
     if (!username || !password) { setNotice('Username dan password akun wajib diisi.'); return; }
     if (password.length < 6) { setNotice('Password akun minimal 6 karakter.'); return; }
+    if (role === 'petugas' && !gate) { setNotice('Pilih gate untuk akun petugas.'); return; }
     if (users.some((u) => u.username === username)) { setNotice('Username sudah digunakan.'); return; }
     const salt = generateSalt();
     const passwordHash = hashPassword(password, salt);
-    saveUsersState([{ username, role, name, salt, passwordHash }, ...users]);
-    addLog('Tambah akun', `Akun ${username} (${ROLE_LABELS[role]}) ditambahkan.`);
-    setUserForm({ username: '', password: '', name: '', role: 'petugas' });
+    saveUsersState([{ username, role, name, salt, passwordHash, gate }, ...users]);
+    addLog('Tambah akun', `Akun ${username} (${ROLE_LABELS[role]}${gate ? `, Gate ${gate}` : ''}) ditambahkan.`);
+    setUserForm({ username: '', password: '', name: '', role: 'petugas', gate: '' });
     setNotice('Akun berhasil ditambahkan.');
   }
 
@@ -2180,11 +2189,19 @@ function AdminApp() {
 
   function updateUserRole(username, role) {
     if (!canManageUsers) { setNotice('Akses ditolak.'); return; }
-    const next = users.map((u) => u.username === username ? { ...u, role } : u);
+    const next = users.map((u) => u.username === username ? { ...u, role, gate: role === 'petugas' ? (u.gate || '') : '' } : u);
     if (!next.some((u) => u.role === 'admin')) { setNotice('Harus ada minimal 1 akun admin.'); return; }
     saveUsersState(next);
     addLog('Ubah role', `Role ${username} diubah ke ${ROLE_LABELS[role]}.`);
     setNotice('Role akun diperbarui.');
+  }
+
+  function updateUserGate(username, gate) {
+    if (!canManageUsers) { setNotice('Akses ditolak.'); return; }
+    const next = users.map((u) => u.username === username ? { ...u, gate: String(gate || '').trim() } : u);
+    saveUsersState(next);
+    addLog('Ubah gate petugas', `Gate akun ${username} diubah ke ${gate || '-'}.`);
+    setNotice('Gate petugas diperbarui.');
   }
 
   function downloadTemplate() {
@@ -2327,6 +2344,8 @@ function AdminApp() {
       const hadirAktual = rec ? getRecordCount(f, rec) : '-';
       const meja = rec?.table || '-';
       const souvenir = rec ? (rec.souvenir ? 'Ya' : 'Belum') : '-';
+      const gate = rec?.gate ? `Gate ${rec.gate}` : '-';
+      const petugasScan = rec?.byName || rec?.by || '-';
       const rowBg = idx % 2 === 0 ? '#ffffff' : '#fcfaf9';
       return `
         <tr style="background:${rowBg};">
@@ -2339,6 +2358,8 @@ function AdminApp() {
           <td style="padding:10px 12px;border:1px solid #e8e2de;text-align:center;">${hadirAktual}</td>
           <td style="padding:10px 12px;border:1px solid #e8e2de;text-align:center;">${meja}</td>
           <td style="padding:10px 12px;border:1px solid #e8e2de;text-align:center;">${souvenir}</td>
+          <td style="padding:10px 12px;border:1px solid #e8e2de;text-align:center;">${gate}</td>
+          <td style="padding:10px 12px;border:1px solid #e8e2de;">${petugasScan}</td>
           <td style="padding:10px 12px;border:1px solid #e8e2de;text-align:center;color:${statusColor};background:${statusBg};font-weight:700;">${status}</td>
           <td style="padding:10px 12px;border:1px solid #e8e2de;">${time}</td>
         </tr>`;
@@ -2355,8 +2376,8 @@ function AdminApp() {
       </head>
       <body>
         <table style="border-collapse:collapse;width:100%;margin-bottom:16px;">
-          <tr><td colspan="11" style="padding:18px 12px;background:#c92a2a;color:#ffffff;font-size:20px;font-weight:700;border:1px solid #c92a2a;">HADIR — ${evName}</td></tr>
-          <tr><td colspan="11" style="padding:10px 12px;background:#fdf7f7;color:#5f5c58;font-size:11px;border:1px solid #eadedd;">Diekspor: ${now} &nbsp;|&nbsp; Total keluarga: ${stats.totalKeluarga} &nbsp;|&nbsp; Total orang: ${stats.totalOrang} &nbsp;|&nbsp; Sudah hadir: ${stats.hadirKeluarga} keluarga (${stats.hadirOrang} orang) &nbsp;|&nbsp; Belum hadir: ${stats.belumKeluarga} keluarga</td></tr>
+          <tr><td colspan="13" style="padding:18px 12px;background:#c92a2a;color:#ffffff;font-size:20px;font-weight:700;border:1px solid #c92a2a;">HADIR â€” ${evName}</td></tr>
+          <tr><td colspan="13" style="padding:10px 12px;background:#fdf7f7;color:#5f5c58;font-size:11px;border:1px solid #eadedd;">Diekspor: ${now} &nbsp;|&nbsp; Total keluarga: ${stats.totalKeluarga} &nbsp;|&nbsp; Total orang: ${stats.totalOrang} &nbsp;|&nbsp; Sudah hadir: ${stats.hadirKeluarga} keluarga (${stats.hadirOrang} orang) &nbsp;|&nbsp; Belum hadir: ${stats.belumKeluarga} keluarga</td></tr>
         </table>
         <table style="border-collapse:collapse;width:100%;font-size:11px;">
           <thead>
@@ -2370,6 +2391,8 @@ function AdminApp() {
               <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:center;">Hadir Aktual</th>
               <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:center;">Meja</th>
               <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:center;">Souvenir</th>
+              <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:center;">Gate</th>
+              <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:left;">Petugas Scan</th>
               <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:center;">Status</th>
               <th style="padding:11px 12px;border:1px solid #1c1a17;text-align:left;">Waktu Check-in</th>
             </tr>
@@ -2377,7 +2400,7 @@ function AdminApp() {
           <tbody>${rowsHtml}</tbody>
         </table>
         <table style="border-collapse:collapse;width:100%;margin-top:14px;">
-          <tr><td colspan="11" style="padding:10px 12px;color:#7a7772;font-size:10px;border:1px solid #e8e2de;background:#fcfcfa;">&copy; 2026 Prasasti Group — Hadir — ${evName}</td></tr>
+          <tr><td colspan="13" style="padding:10px 12px;color:#7a7772;font-size:10px;border:1px solid #e8e2de;background:#fcfcfa;">&copy; 2026 Prasasti Group â€” Hadir â€” ${evName}</td></tr>
         </table>
       </body>
       </html>`;
@@ -2397,7 +2420,7 @@ function AdminApp() {
   function exportCsv() {
     if (!canManageData) { setNotice('Akses ditolak.'); return; }
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['No', 'Registration ID', 'Nama Karyawan', 'NIK', 'Department', 'Total Keluarga', 'Hadir Aktual', 'Meja', 'Souvenir', 'Status', 'Waktu Check-in'];
+    const header = ['No', 'Registration ID', 'Nama Karyawan', 'NIK', 'Department', 'Total Keluarga', 'Hadir Aktual', 'Meja', 'Souvenir', 'Gate', 'Petugas Scan', 'Status', 'Waktu Check-in'];
     const lines = [header.map(esc).join(',')];
     families.forEach((f, idx) => {
       const rec = attendance[f.nik];
@@ -2411,6 +2434,8 @@ function AdminApp() {
         rec ? getRecordCount(f, rec) : '-',
         rec?.table || '-',
         rec ? (rec.souvenir ? 'Ya' : 'Belum') : '-',
+        rec?.gate ? `Gate ${rec.gate}` : '-',
+        rec?.byName || rec?.by || '-',
         rec ? 'Sudah Hadir' : 'Belum Hadir',
         rec ? formatTime(rec.time) : '-',
       ].map(esc).join(','));
@@ -2467,7 +2492,7 @@ function AdminApp() {
           </div>
           {session ? (
             <div className="admin-userbar">
-              <span className="admin-userpill">{session.name} · {ROLE_LABELS[session.role]}</span>
+              <span className="admin-userpill">{session.name} Â· {ROLE_LABELS[session.role]}</span>
               <button type="button" className="btn-ghost-admin" onClick={() => openPwModal(currentUser)}>Ganti Password</button>
               <button type="button" className="btn-ghost-admin" onClick={logoutAdmin}>Keluar</button>
             </div>
@@ -2529,7 +2554,7 @@ function AdminApp() {
                     onChange={(e) => setShareNik(e.target.value)}
                     aria-label="Pilih keluarga untuk dibagikan via WhatsApp"
                   >
-                    <option value="">Pilih keluarga untuk WhatsApp…</option>
+                    <option value="">Pilih keluarga untuk WhatsAppâ€¦</option>
                     {families.map((f) => (
                       <option key={f.nik} value={f.nik}>{f.namaKaryawan} ({f.nik})</option>
                     ))}
@@ -2549,7 +2574,7 @@ function AdminApp() {
                 <div className="qr-sheet">
                   <div className="qr-sheet-head">
                     <h1>{event.name}</h1>
-                    <p>Kartu QR Check-in Keluarga · {families.length.toLocaleString('id-ID')} keluarga</p>
+                    <p>Kartu QR Check-in Keluarga Â· {families.length.toLocaleString('id-ID')} keluarga</p>
                   </div>
                   <div className="qr-cards-grid">
                     {families.map((f) => (
@@ -2566,7 +2591,7 @@ function AdminApp() {
                           />
                         </div>
                         <p className="qr-print-name">Keluarga Bapak/Ibu {f.namaKaryawan}</p>
-                        <p className="qr-print-meta">NIK {f.nik}{f.department ? ` · ${f.department}` : ''}</p>
+                        <p className="qr-print-meta">NIK {f.nik}{f.department ? ` Â· ${f.department}` : ''}</p>
                         {f.registrationId ? <p className="qr-print-meta">Reg. ID: {f.registrationId}</p> : null}
                         <p className="qr-print-meta">{f.totalKeluarga} anggota keluarga</p>
                         <p className="qr-print-note">Tunjukkan QR ini ke petugas saat check-in.</p>
@@ -2689,6 +2714,7 @@ function AdminApp() {
                         <th>Department</th>
                         <th>Total</th>
                         <th>Status</th>
+                        <th>Gate / Petugas</th>
                         <th>Waktu Check-in</th>
                         {canOperate ? <th>Aksi</th> : null}
                       </tr>
@@ -2710,11 +2736,17 @@ function AdminApp() {
                               </span>
                               {rec ? (
                                 <span className="td-sub">
-                                  {getRecordCount(f, rec)} org{rec.table ? ` · Meja ${rec.table}` : ''}{rec.souvenir ? ' · Souvenir ✓' : ''}
+                                  {getRecordCount(f, rec)} org{rec.table ? ` Â· Meja ${rec.table}` : ''}{rec.souvenir ? ' Â· Souvenir âœ“' : ''}
                                 </span>
                               ) : null}
                             </td>
-                            <td className="td-time">{rec ? formatTime(rec.time) : '—'}</td>
+                                                        <td className="td-sub">
+                              {rec ? (<>
+                                <div>{rec.gate ? `Gate ${rec.gate}` : '-'}</div>
+                                <div>{rec.byName || rec.by || '-'}</div>
+                              </>) : '-'}
+                            </td>
+                            <td className="td-time">{rec ? formatTime(rec.time) : 'â€”'}</td>
                             {canOperate ? (
                               <td>
                                 <div className="row-actions">
@@ -2728,7 +2760,7 @@ function AdminApp() {
                                   ) : null}
                                   {rec ? (
                                     <button type="button" className={`btn-small ${rec.souvenir ? '' : 'btn-small-muted'}`} onClick={() => toggleSouvenir(f)}>
-                                      {rec.souvenir ? 'Souvenir ✓' : 'Souvenir'}
+                                      {rec.souvenir ? 'Souvenir âœ“' : 'Souvenir'}
                                     </button>
                                   ) : null}
                                   {canManageData ? <button type="button" className="btn-small btn-small-muted" onClick={() => openEdit(f)}>Edit</button> : null}
@@ -2779,7 +2811,7 @@ function AdminApp() {
                       <li className="log-item log-item-wide" key={i}>
                         <span className="log-time">{formatTime(log.time)}</span>
                         <span className="log-action">{log.action}</span>
-                        <span className="log-detail">{log.actor ? `${log.actor} — ${log.detail}` : log.detail}</span>
+                        <span className="log-detail">{log.actor ? `${log.actor} â€” ${log.detail}` : log.detail}</span>
                       </li>
                     ))}
                   </ul>
@@ -2809,10 +2841,22 @@ function AdminApp() {
                     </label>
                     <label className="field">
                       <span className="field-label">Role</span>
-                      <select className="input input-select" value={userForm.role} onChange={(e) => setUserForm((p) => ({ ...p, role: e.target.value }))}>
+                      <select className="input input-select" value={userForm.role} onChange={(e) => setUserForm((p) => ({ ...p, role: e.target.value, gate: e.target.value === 'petugas' ? p.gate : '' }))}>
                         <option value="admin">Admin</option>
                         <option value="petugas">Petugas</option>
                         <option value="viewer">Viewer</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span className="field-label">Gate (petugas)</span>
+                      <select className="input input-select" value={userForm.gate} onChange={(e) => setUserForm((p) => ({ ...p, gate: e.target.value }))} disabled={userForm.role !== 'petugas'}>
+                        <option value="">{userForm.role === 'petugas' ? 'Pilih gate' : '-'}</option>
+                        <option value="1">Gate 1</option>
+                        <option value="2">Gate 2</option>
+                        <option value="3">Gate 3</option>
+                        <option value="4">Gate 4</option>
+                        <option value="5">Gate 5</option>
+                        <option value="6">Gate 6</option>
                       </select>
                     </label>
                     <div className="user-form-action">
@@ -2827,6 +2871,7 @@ function AdminApp() {
                           <th>Nama</th>
                           <th>Username</th>
                           <th>Role</th>
+                          <th>Gate</th>
                           <th>Aksi</th>
                         </tr>
                       </thead>
@@ -2841,6 +2886,19 @@ function AdminApp() {
                                 <option value="petugas">Petugas</option>
                                 <option value="viewer">Viewer</option>
                               </select>
+                            </td>
+                            <td>
+                              {u.role === 'petugas' ? (
+                                <select className="input input-select role-select" value={u.gate || ''} onChange={(e) => updateUserGate(u.username, e.target.value)}>
+                                  <option value="">Pilih gate</option>
+                                  <option value="1">Gate 1</option>
+                                  <option value="2">Gate 2</option>
+                                  <option value="3">Gate 3</option>
+                                  <option value="4">Gate 4</option>
+                                  <option value="5">Gate 5</option>
+                                  <option value="6">Gate 6</option>
+                                </select>
+                              ) : <span className="td-muted">-</span>}
                             </td>
                             <td>
                               <div className="row-actions">
@@ -2915,7 +2973,7 @@ function AdminApp() {
             <div className="qr-modal-head">
               <div>
                 <p className="qr-modal-title">Preview import</p>
-                <p className="qr-modal-sub">{importPreview.fileName} · {importPreview.valid.length} valid · {importPreview.issues.length} bermasalah</p>
+                <p className="qr-modal-sub">{importPreview.fileName} Â· {importPreview.valid.length} valid Â· {importPreview.issues.length} bermasalah</p>
               </div>
               <button type="button" className="qr-modal-close" onClick={() => setImportPreview(null)} aria-label="Tutup">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
@@ -2988,7 +3046,7 @@ function AdminApp() {
             <div className="qr-modal-head">
               <div>
                 <p className="qr-modal-title">Detail kehadiran</p>
-                <p className="qr-modal-sub">{attModal.nama} · NIK {attModal.nik}</p>
+                <p className="qr-modal-sub">{attModal.nama} Â· NIK {attModal.nik}</p>
               </div>
               <button type="button" className="qr-modal-close" onClick={() => setAttModal(null)} aria-label="Tutup">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
@@ -3159,6 +3217,7 @@ export default function App() {
   if (isScan) return <ScanApp />;
   return isAdmin ? <AdminApp /> : <ParticipantApp />;
 }
+
 
 
 
