@@ -503,6 +503,8 @@ const server = http.createServer(async (req, res) => {
         await client.query('COMMIT');
       } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
       await addLog('Update akun', `Daftar akun diperbarui (${clean.length} akun).`, `${session.name} (${session.role})`);
+      sseSend('users', { ok: true });
+      sseSend('state', { type: 'users' });
       return json(res, 200, { users: (await getUsers()) });
     }
 

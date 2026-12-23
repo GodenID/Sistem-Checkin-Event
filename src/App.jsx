@@ -103,7 +103,10 @@ async function syncAdminState() {
     if (data?.event) localStorage.setItem(EVENT_KEY, JSON.stringify(sanitizeEvent(data.event)));
     if (Array.isArray(data?.logs)) localStorage.setItem(LOG_KEY, JSON.stringify(data.logs));
     if (Array.isArray(data?.users)) localStorage.setItem(USERS_KEY, JSON.stringify(data.users));
-    window.dispatchEvent(new Event('hadir:sync'));
+    if (data?.session) {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.session)); } catch {}
+    }
+    window.dispatchEvent(new CustomEvent('hadir:sync', { detail: { session: data?.session || null } }));
     return data;
   } catch {
     return null;
@@ -941,10 +944,19 @@ function ScanApp() {
 
   useEffect(() => {
     syncPublicState();
+    if (getApiToken()) syncAdminState();
     const off = subscribeEvents((msg) => {
-      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event') syncPublicState();
+      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event' || msg.type === 'users') {
+        syncPublicState();
+        if (getApiToken()) syncAdminState();
+      }
     });
-    const onSync = () => { setFamilies(loadFamilies()); setAttendance(loadAttendance()); };
+    const onSync = () => {
+      setFamilies(loadFamilies());
+      setAttendance(loadAttendance());
+      const s = loadSession();
+      if (s) setSession((prev) => ({ ...(prev || {}), ...s }));
+    };
     window.addEventListener('hadir:sync', onSync);
     return () => { off(); window.removeEventListener('hadir:sync', onSync); };
   }, []);
@@ -1634,16 +1646,20 @@ function AdminApp() {
   }, []);
 
   useEffect(() => {
-    if (session) { syncAdminState().then(() => { setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers()); }); }
+    if (session) { syncAdminState().then(() => { setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers()); const s = loadSession(); if (s) setSession((prev)=>({...(prev||{}), ...s})); }); }
     else { syncPublicState(); }
     const off = subscribeEvents((msg) => {
-      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event') {
+      if (msg.type === 'checkin' || msg.type === 'state' || msg.type === 'event' || msg.type === 'users') {
         (session ? syncAdminState() : syncPublicState()).then(() => {
-          setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs());
+          setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers());
+          const s = loadSession(); if (s) setSession((prev)=>({...(prev||{}), ...s}));
         });
       }
     });
-    const onSync = () => { setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers()); };
+    const onSync = () => {
+      setAttendance(loadAttendance()); setFamilies(loadFamilies()); setLogs(loadLogs()); setUsers(loadUsers());
+      const s = loadSession(); if (s) setSession((prev)=>({...(prev||{}), ...s}));
+    };
     window.addEventListener('hadir:sync', onSync);
     return () => { off(); window.removeEventListener('hadir:sync', onSync); };
   }, [session?.username]);
