@@ -1626,6 +1626,7 @@ function AdminApp() {
   const [pageSize, setPageSize] = useState(20);
   const [userForm, setUserForm] = useState({ username: '', password: '', name: '', role: 'petugas', gate: '' });
   const [showQrSheet, setShowQrSheet] = useState(false);
+  const [adminView, setAdminView] = useState('dashboard');
   const [shareNik, setShareNik] = useState('');
   const [importPreview, setImportPreview] = useState(null);
   const [attModal, setAttModal] = useState(null);
@@ -2628,6 +2629,7 @@ function AdminApp() {
                   </h1>
                 </div>
                 <div className="admin-head-actions">
+                  {canManageUsers ? <button type="button" className="btn-ghost-admin" onClick={() => { const el = document.querySelector('[data-section="petugas"]'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }}>Daftar Petugas</button> : null}
                   {canManageData ? <button type="button" className="btn-ghost-admin" onClick={openEventModal}>Pengaturan Acara</button> : null}
                   {canManageData ? <button type="button" className="btn-ghost-admin" onClick={() => { setShareNik(''); setShowQrSheet(true); }}>QR &amp; Undangan</button> : null}
                   {canManageData ? <button type="button" className="btn-ghost-admin" onClick={downloadTemplate}>Template XLS</button> : null}

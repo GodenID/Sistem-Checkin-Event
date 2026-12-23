@@ -9,9 +9,14 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-// Dukungan offline (PWA) hanya di build production.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Hapus service worker lama (PWA dimatikan) agar cache lama tidak mengganggu.
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  })
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((reg) => reg.unregister());
+    }).catch(() => {});
+    if (window.caches?.keys) {
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {});
+    }
+  });
 }
