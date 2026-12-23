@@ -712,7 +712,7 @@ function ParticipantApp() {
                           {event.contactName}
                           {event.contactPhone ? (
                             <>
-                              {event.contactName ? ' Â· ' : ''}
+                              {event.contactName ? ' · ' : ''}
                               <a href={`https://wa.me/${event.contactPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">{event.contactPhone}</a>
                             </>
                           ) : null}
@@ -823,14 +823,14 @@ function ParticipantApp() {
 
                 <div className="qr-identity">
                   <p className="qr-identity-name">Keluarga Bapak/Ibu {session.namaKaryawan}</p>
-                  <p className="qr-identity-meta">NIK {session.nik} Â· {session.totalKeluarga} anggota keluarga</p>
+                  <p className="qr-identity-meta">NIK {session.nik} · {session.totalKeluarga} anggota keluarga</p>
                   {session.registrationId ? (
                     <p className="qr-identity-meta">Registration ID: <span className="detail-val-mono">{session.registrationId}</span></p>
                   ) : null}
                 </div>
 
                 <div className={`qr-instruction ${isPresent ? 'qr-instruction-used' : ''}`}>
-                  <span className="qr-instruction-num" aria-hidden="true">{isPresent ? 'âœ“' : '!'}</span>
+                  <span className="qr-instruction-num" aria-hidden="true">{isPresent ? '✓' : '!'}</span>
                   <p>
                     {isPresent
                       ? <>QR ini sudah dipakai untuk check-in dan <strong>tidak dapat digunakan lagi</strong>. Kehadiran keluarga <strong>{session.namaKaryawan}</strong> ({session.totalKeluarga} orang) sudah tercatat.</>
@@ -858,8 +858,8 @@ function ParticipantApp() {
                       <div>
                         <p className="qr-modal-title">QR {event.name}</p>
                         <p className="qr-modal-sub">
-                        {session.namaKaryawan} Â· {session.totalKeluarga} orang
-                        {session.registrationId ? ` Â· Reg. ID: ${session.registrationId}` : ''}
+                        {session.namaKaryawan} · {session.totalKeluarga} orang
+                        {session.registrationId ? ` · Reg. ID: ${session.registrationId}` : ''}
                       </p>
                       </div>
                       <button type="button" className="qr-modal-close" onClick={() => setQrZoomOpen(false)} aria-label="Tutup">
@@ -1149,7 +1149,7 @@ function ScanApp() {
           </div>
           {session ? (
             <div className="admin-userbar">
-              <span className="admin-userpill">{session.name} Â· {ROLE_LABELS[session.role]}</span>
+              <span className="admin-userpill">{session.name} · {ROLE_LABELS[session.role]}</span>
               <button type="button" className="btn-ghost-admin" onClick={logout}>Keluar</button>
             </div>
           ) : null}
@@ -1260,7 +1260,7 @@ function ScanApp() {
                         <div className="scan-count-row">
                           <span>Jumlah hadir aktual</span>
                           <div className="scan-stepper">
-                            <button type="button" onClick={() => adjustActualCount(-1)} disabled={resultCount <= 1} aria-label="Kurangi jumlah hadir">âˆ’</button>
+                            <button type="button" onClick={() => adjustActualCount(-1)} disabled={resultCount <= 1} aria-label="Kurangi jumlah hadir">-</button>
                             <strong>{resultCount}</strong>
                             <button type="button" onClick={() => adjustActualCount(1)} disabled={resultCount >= result.family.totalKeluarga} aria-label="Tambah jumlah hadir">+</button>
                           </div>
@@ -1504,7 +1504,7 @@ function DisplayApp() {
             <span className="display-clock-time">{timeStr} <span className="display-clock-wib">WIB</span></span>
             <div className="display-clock-meta">
               <span className="display-clock-date">{dateStr} WIB</span>
-              <span className="display-meta-sep" aria-hidden="true">â€¢</span>
+              <span className="display-meta-sep" aria-hidden="true">•</span>
               <span className="display-clock-date">Keluarga hadir: <strong className="display-inline-stat">{stats.hadirKeluarga}</strong></span>
             </div>
           </div>
@@ -1520,7 +1520,7 @@ function DisplayApp() {
                 <span className="display-title-soft">Keluarga Bapak/Ibu</span>
                 <span className="display-title-name">{current.namaKaryawan}</span>
               </h1>
-              <p className="display-sub">Check-in berhasil â€¢ {Math.min(Number(current.count) || current.totalKeluarga, current.totalKeluarga)} orang</p>
+              <p className="display-sub">Check-in berhasil • {Math.min(Number(current.count) || current.totalKeluarga, current.totalKeluarga)} orang</p>
             </div>
           ) : (
             <div className="display-idle">
@@ -1546,7 +1546,7 @@ function DisplayApp() {
             <div className="display-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
               <span style={{ width: `${progressPct}%` }} />
             </div>
-            <p className="display-progress-note">{progressPct}% keluarga sudah hadir Â· {stats.hadirOrang.toLocaleString('id-ID')} orang</p>
+            <p className="display-progress-note">{progressPct}% keluarga sudah hadir · {stats.hadirOrang.toLocaleString('id-ID')} orang</p>
           </div>
           <div className="display-recent">
             <p className="display-recent-label">Baru saja check-in</p>
@@ -1560,7 +1560,7 @@ function DisplayApp() {
                     <div className="display-recent-body">
                       <p className="display-recent-name">{r.namaKaryawan}</p>
                       <p className="display-recent-meta">
-                        {Math.min(Number(r.count) || r.totalKeluarga, r.totalKeluarga)} orang Â· {formatJakartaTime(new Date(r.time), false)} WIB
+                        {Math.min(Number(r.count) || r.totalKeluarga, r.totalKeluarga)} orang · {formatJakartaTime(new Date(r.time), false)} WIB
                       </p>
                     </div>
                   </li>
@@ -1573,13 +1573,13 @@ function DisplayApp() {
 
       {!isFullscreen && (
         <footer className="display-footer">
-          <span>Â© 2026 Prasasti Group</span>
+          <span>© 2026 Prasasti Group</span>
           <span className="display-footer-dot" aria-hidden="true" />
           <span>{event.name}</span>
           <span className="display-footer-dot" aria-hidden="true" />
           <span className={`display-sync ${isOnline ? 'is-online' : 'is-offline'}`}>
             <span className="display-sync-dot" aria-hidden="true" />
-            {isOnline ? 'Online' : 'Offline'} Â· sinkron {syncStr} WIB
+            {isOnline ? 'Online' : 'Offline'} · sinkron {syncStr} WIB
           </span>
           <div className="display-footer-actions">
             {!soundReady ? (
@@ -2392,7 +2392,7 @@ function AdminApp() {
       </head>
       <body>
         <table style="border-collapse:collapse;width:100%;margin-bottom:16px;">
-          <tr><td colspan="13" style="padding:18px 12px;background:#c92a2a;color:#ffffff;font-size:20px;font-weight:700;border:1px solid #c92a2a;">HADIR â€” ${evName}</td></tr>
+          <tr><td colspan="13" style="padding:18px 12px;background:#c92a2a;color:#ffffff;font-size:20px;font-weight:700;border:1px solid #c92a2a;">HADIR - ${evName}</td></tr>
           <tr><td colspan="13" style="padding:10px 12px;background:#fdf7f7;color:#5f5c58;font-size:11px;border:1px solid #eadedd;">Diekspor: ${now} &nbsp;|&nbsp; Total keluarga: ${stats.totalKeluarga} &nbsp;|&nbsp; Total orang: ${stats.totalOrang} &nbsp;|&nbsp; Sudah hadir: ${stats.hadirKeluarga} keluarga (${stats.hadirOrang} orang) &nbsp;|&nbsp; Belum hadir: ${stats.belumKeluarga} keluarga</td></tr>
         </table>
         <table style="border-collapse:collapse;width:100%;font-size:11px;">
@@ -2416,7 +2416,7 @@ function AdminApp() {
           <tbody>${rowsHtml}</tbody>
         </table>
         <table style="border-collapse:collapse;width:100%;margin-top:14px;">
-          <tr><td colspan="13" style="padding:10px 12px;color:#7a7772;font-size:10px;border:1px solid #e8e2de;background:#fcfcfa;">&copy; 2026 Prasasti Group â€” Hadir â€” ${evName}</td></tr>
+          <tr><td colspan="13" style="padding:10px 12px;color:#7a7772;font-size:10px;border:1px solid #e8e2de;background:#fcfcfa;">&copy; 2026 Prasasti Group - Hadir - ${evName}</td></tr>
         </table>
       </body>
       </html>`;
@@ -2508,7 +2508,7 @@ function AdminApp() {
           </div>
           {session ? (
             <div className="admin-userbar">
-              <span className="admin-userpill">{session.name} Â· {ROLE_LABELS[session.role]}</span>
+              <span className="admin-userpill">{session.name} · {ROLE_LABELS[session.role]}</span>
               <button type="button" className="btn-ghost-admin" onClick={() => openPwModal(currentUser)}>Ganti Password</button>
               <button type="button" className="btn-ghost-admin" onClick={logoutAdmin}>Keluar</button>
             </div>
@@ -2590,7 +2590,7 @@ function AdminApp() {
                 <div className="qr-sheet">
                   <div className="qr-sheet-head">
                     <h1>{event.name}</h1>
-                    <p>Kartu QR Check-in Keluarga Â· {families.length.toLocaleString('id-ID')} keluarga</p>
+                    <p>Kartu QR Check-in Keluarga · {families.length.toLocaleString('id-ID')} keluarga</p>
                   </div>
                   <div className="qr-cards-grid">
                     {families.map((f) => (
@@ -2607,7 +2607,7 @@ function AdminApp() {
                           />
                         </div>
                         <p className="qr-print-name">Keluarga Bapak/Ibu {f.namaKaryawan}</p>
-                        <p className="qr-print-meta">NIK {f.nik}{f.department ? ` Â· ${f.department}` : ''}</p>
+                        <p className="qr-print-meta">NIK {f.nik}{f.department ? ` · ${f.department}` : ''}</p>
                         {f.registrationId ? <p className="qr-print-meta">Reg. ID: {f.registrationId}</p> : null}
                         <p className="qr-print-meta">{f.totalKeluarga} anggota keluarga</p>
                         <p className="qr-print-note">Tunjukkan QR ini ke petugas saat check-in.</p>
@@ -2752,7 +2752,7 @@ function AdminApp() {
                               </span>
                               {rec ? (
                                 <span className="td-sub">
-                                  {getRecordCount(f, rec)} org{rec.table ? ` Â· Meja ${rec.table}` : ''}{rec.souvenir ? ' Â· Souvenir âœ“' : ''}
+                                  {getRecordCount(f, rec)} org{rec.table ? ` · Meja ${rec.table}` : ''}{rec.souvenir ? ' · Souvenir ✓' : ''}
                                 </span>
                               ) : null}
                             </td>
@@ -2762,7 +2762,7 @@ function AdminApp() {
                                 <div>{rec.byName || rec.by || '-'}</div>
                               </>) : '-'}
                             </td>
-                            <td className="td-time">{rec ? formatTime(rec.time) : 'â€”'}</td>
+                            <td className="td-time">{rec ? formatTime(rec.time) : '-'}</td>
                             {canOperate ? (
                               <td>
                                 <div className="row-actions">
@@ -2776,7 +2776,7 @@ function AdminApp() {
                                   ) : null}
                                   {rec ? (
                                     <button type="button" className={`btn-small ${rec.souvenir ? '' : 'btn-small-muted'}`} onClick={() => toggleSouvenir(f)}>
-                                      {rec.souvenir ? 'Souvenir âœ“' : 'Souvenir'}
+                                      {rec.souvenir ? 'Souvenir ✓' : 'Souvenir'}
                                     </button>
                                   ) : null}
                                   {canManageData ? <button type="button" className="btn-small btn-small-muted" onClick={() => openEdit(f)}>Edit</button> : null}
@@ -2827,7 +2827,7 @@ function AdminApp() {
                       <li className="log-item log-item-wide" key={i}>
                         <span className="log-time">{formatTime(log.time)}</span>
                         <span className="log-action">{log.action}</span>
-                        <span className="log-detail">{log.actor ? `${log.actor} â€” ${log.detail}` : log.detail}</span>
+                        <span className="log-detail">{log.actor ? `${log.actor} - ${log.detail}` : log.detail}</span>
                       </li>
                     ))}
                   </ul>
@@ -2989,7 +2989,7 @@ function AdminApp() {
             <div className="qr-modal-head">
               <div>
                 <p className="qr-modal-title">Preview import</p>
-                <p className="qr-modal-sub">{importPreview.fileName} Â· {importPreview.valid.length} valid Â· {importPreview.issues.length} bermasalah</p>
+                <p className="qr-modal-sub">{importPreview.fileName} · {importPreview.valid.length} valid · {importPreview.issues.length} bermasalah</p>
               </div>
               <button type="button" className="qr-modal-close" onClick={() => setImportPreview(null)} aria-label="Tutup">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
@@ -3062,7 +3062,7 @@ function AdminApp() {
             <div className="qr-modal-head">
               <div>
                 <p className="qr-modal-title">Detail kehadiran</p>
-                <p className="qr-modal-sub">{attModal.nama} Â· NIK {attModal.nik}</p>
+                <p className="qr-modal-sub">{attModal.nama} · NIK {attModal.nik}</p>
               </div>
               <button type="button" className="qr-modal-close" onClick={() => setAttModal(null)} aria-label="Tutup">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
