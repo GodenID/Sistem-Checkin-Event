@@ -2840,9 +2840,25 @@ function AdminApp() {
                 <div className="card admin-log-card">
                   <div className="panel-header">
                     <p className="panel-label">Akun</p>
-                    <h2 className="panel-title">Manajemen akun & role</h2>
-                    <p className="panel-desc">Atur akses pengguna dashboard: Admin, Petugas, atau Viewer.</p>
+                  <h2 className="panel-title" data-section="petugas">Daftar Petugas / Akun</h2>
+                  <p className="panel-desc">Atur akses pengguna dashboard: Admin, Petugas, atau Viewer.</p>
+                </div>
+
+                <div className="card" style={{marginBottom:16}}>
+                  <p className="panel-label">Gate</p>
+                  <h3 className="panel-title" style={{fontSize:18}}>Daftar Gate Petugas</h3>
+                  <div className="detail-rows">
+                    {[1,2,3,4,5,6].map((g) => {
+                      const u = users.find((x) => x.role === 'petugas' && String(x.gate) === String(g));
+                      return (
+                        <div key={g} className="detail-row">
+                          <span className="detail-key">Gate {g}</span>
+                          <span className="detail-val">{u ? <><strong>{u.name}</strong> <span className="td-muted">({u.username})</span></> : <span className="td-muted">Belum ada petugas</span>}</span>
+                        </div>
+                      );
+                    })}
                   </div>
+                </div>
 
                   <form className="user-form" onSubmit={addUser}>
                     <label className="field">
