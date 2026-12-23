@@ -2,7 +2,7 @@
 // Halaman (navigasi) diambil network-first dengan fallback cache,
 // aset statis di-cache runtime (stale-while-revalidate).
 
-const CACHE = 'hadir-shell-v1';
+const CACHE = 'hadir-shell-v3';
 const CORE = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

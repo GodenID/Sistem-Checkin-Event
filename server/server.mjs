@@ -288,7 +288,8 @@ function serveStatic(req, res, urlPath) {
   const ext = path.extname(filePath).toLowerCase();
   const types = { '.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webmanifest':'application/manifest+json','.ico':'image/x-icon' };
   const data = fs.readFileSync(filePath);
-  res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable' });
+  const noCache = ext === '.html' || path.basename(filePath) === 'sw.js' || path.basename(filePath) === 'manifest.webmanifest';
+  res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': noCache ? 'no-cache, no-store, must-revalidate' : 'public, max-age=31536000, immutable' });
   res.end(data);
 }
 
