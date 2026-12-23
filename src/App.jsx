@@ -2863,18 +2863,20 @@ function AdminApp() {
                         <option value="viewer">Viewer</option>
                       </select>
                     </label>
-                    <label className="field">
-                      <span className="field-label">Gate (petugas)</span>
-                      <select className="input input-select" value={userForm.gate} onChange={(e) => setUserForm((p) => ({ ...p, gate: e.target.value }))} disabled={userForm.role !== 'petugas'}>
-                        <option value="">{userForm.role === 'petugas' ? 'Pilih gate' : '-'}</option>
-                        <option value="1">Gate 1</option>
-                        <option value="2">Gate 2</option>
-                        <option value="3">Gate 3</option>
-                        <option value="4">Gate 4</option>
-                        <option value="5">Gate 5</option>
-                        <option value="6">Gate 6</option>
-                      </select>
-                    </label>
+                    {userForm.role === 'petugas' ? (
+                      <label className="field">
+                        <span className="field-label">Gate (petugas)</span>
+                        <select className="input input-select" value={userForm.gate} onChange={(e) => setUserForm((p) => ({ ...p, gate: e.target.value }))}>
+                          <option value="">Pilih gate</option>
+                          <option value="1">Gate 1</option>
+                          <option value="2">Gate 2</option>
+                          <option value="3">Gate 3</option>
+                          <option value="4">Gate 4</option>
+                          <option value="5">Gate 5</option>
+                          <option value="6">Gate 6</option>
+                        </select>
+                      </label>
+                    ) : null}
                     <div className="user-form-action">
                       <button type="submit" className="btn-primary btn-primary-sm">Tambah akun</button>
                     </div>
@@ -2903,19 +2905,7 @@ function AdminApp() {
                                 <option value="viewer">Viewer</option>
                               </select>
                             </td>
-                            <td>
-                              {u.role === 'petugas' ? (
-                                <select className="input input-select role-select" value={u.gate || ''} onChange={(e) => updateUserGate(u.username, e.target.value)}>
-                                  <option value="">Pilih gate</option>
-                                  <option value="1">Gate 1</option>
-                                  <option value="2">Gate 2</option>
-                                  <option value="3">Gate 3</option>
-                                  <option value="4">Gate 4</option>
-                                  <option value="5">Gate 5</option>
-                                  <option value="6">Gate 6</option>
-                                </select>
-                              ) : <span className="td-muted">-</span>}
-                            </td>
+                            <td>{u.role === 'petugas' ? <strong>{u.gate ? `Gate ${u.gate}` : '-'}</strong> : <span className="td-muted">-</span>}</td>
                             <td>
                               <div className="row-actions">
                                 <button type="button" className="btn-small btn-small-muted" onClick={() => openPwModal(u)}>Reset Password</button>
