@@ -7,6 +7,8 @@ import pg from 'pg';
 
 const { Pool } = pg;
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 // cleanup leftover sqlite files (old storage)
 for (const p of [
   path.resolve(__dirname, '../data/app.db'),
@@ -15,8 +17,6 @@ for (const p of [
 ]) {
   try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch {}
 }
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
